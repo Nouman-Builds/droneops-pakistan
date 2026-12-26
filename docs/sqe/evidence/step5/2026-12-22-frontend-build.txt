@@ -1,0 +1,13 @@
+
+> droneops-pakistan-frontend@0.1.0 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 1578 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:   0.27 kB
+dist/assets/index-DiqZDm_3.css   28.67 kB │ gzip:   9.64 kB
+dist/assets/index-aJiMOq2k.js   346.07 kB │ gzip: 103.27 kB
+✓ built in 4.63s

@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: droneops
+      POSTGRES_USER: droneops
+      POSTGRES_PASSWORD: droneops_dev_password
+    ports: ["5432:5432"]
+    volumes: [droneops_data:/var/lib/postgresql/data]
+volumes:
+  droneops_data:

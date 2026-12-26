@@ -1,0 +1,10 @@
+DroneOps Pakistan — final neat build
+- Clean professional English UI; no Roman Urdu
+- No step badges on any screen
+- Code comments trimmed to 1-2 words where needed
+- 5-minute idle session timeout with warning + Stay signed in
+- Tab close signs out; tab switch does NOT sign out
+- Demo accounts hidden on login
+- Mobile responsive, Railway backend config, Vercel frontend config included
+Verified in workspace: frontend build PASS, backend 77/77 tests PASS,
+bundle checks: Roman Urdu 0, step badges 0, tab-switched 0, demo credentials 0.
