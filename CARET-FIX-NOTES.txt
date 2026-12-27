@@ -1,0 +1,14 @@
+DroneOps Pakistan — Caret Fix
+
+Problem: clicking headings, sidebar or cards left a blinking text caret.
+
+Fix (frontend/src/index.css, same as Voltrix):
+- body { caret-color: transparent; }
+- input, textarea, [contenteditable="true"] { caret-color: auto; }
+- button, nav, aside, header, h1-h6, label { user-select: none; }
+- input, textarea, select, pre, code stay selectable/editable.
+
+Typing areas still show the caret normally. Tables/logs remain selectable.
+
+Verified: frontend production build PASS; caret-color:transparent and
+user-select:none present in the built CSS bundle.
