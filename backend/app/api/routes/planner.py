@@ -7,7 +7,7 @@ from app.models.core import Role, User
 from app.schemas.planner import (
     PlanRequest, ReorderRequest, WaypointCreate, WaypointOut, WaypointUpdate,
 )
-from app.services import planner_service
+from app.services import access_service, planner_service
 from app.services.mission_service import MissionError
 
 router = APIRouter(tags=["mission planner"])
@@ -46,11 +46,16 @@ def update_waypoint(mission_id: int, waypoint_id: int, data: WaypointUpdate,
 
 @router.delete("/missions/{mission_id}/waypoints/{waypoint_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_waypoint(mission_id: int, waypoint_id: int, db: Session = Depends(get_db),
-                    actor: User = Depends(WRITE)):
+                    actor: User = Depends(get_current_user)):
+    try:
+        grant = access_service.require_delete(db, actor, "waypoint", waypoint_id)
+    except access_service.AccessError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc))
     try:
         planner_service.delete_waypoint(db, mission_id, waypoint_id, actor)
     except MissionError as exc:
         _raise(exc)
+    access_service.consume_grant(db, actor, grant)
 
 @router.put("/missions/{mission_id}/waypoints/order", response_model=list[WaypointOut])
 def reorder_waypoints(mission_id: int, data: ReorderRequest, db: Session = Depends(get_db),

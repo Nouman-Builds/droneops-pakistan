@@ -117,10 +117,14 @@ def test_start_progress_pause_resume_complete(client):
 
 
 def test_start_rejected_wrong_status_no_waypoints_and_no_go(client):
-    h = headers(client, *PLANNER)
+    ph = headers(client, *PLANNER)
+    h = headers(client, *OPERATOR)  # operating role
+    # Planner cannot operate the simulator.
+    assert client.post("/api/missions/1/simulation/start", headers=ph,
+                       json={}).status_code == 403
     drone = make_drone(client, "D-SIM2")
     # Created (not scheduled) mission cannot simulate
-    m = client.post("/api/missions", headers=h, json={
+    m = client.post("/api/missions", headers=ph, json={
         "title": "Not Scheduled", "category": "flood_assessment"}).json()
     r = client.post(f"/api/missions/{m['id']}/simulation/start", headers=h, json={})
     assert r.status_code == 409 and "scheduled" in r.json()["detail"]
@@ -136,7 +140,7 @@ def test_start_rejected_wrong_status_no_waypoints_and_no_go(client):
     r = client.post(f"/api/missions/{m2['id']}/simulation/start", headers=h, json={})
     assert r.status_code == 409 and "NO-GO" in r.json()["detail"]
     # Mission stays scheduled, drone stays available — nothing half-started
-    mission = client.get(f"/api/missions/{m2['id']}", headers=h).json()
+    mission = client.get(f"/api/missions/{m2['id']}", headers=ph).json()
     assert mission["status"] == "scheduled"
     assert drone_state(client, weak["id"])["status"] == "available"
 

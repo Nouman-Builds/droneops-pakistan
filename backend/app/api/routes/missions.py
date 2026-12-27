@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
-from app.models.core import MissionStatus, Role, User
+from app.models.core import MISSION_TRANSITIONS, MissionStatus, Role, User
 from app.schemas.missions import (
     AssignRequest, MissionCreate, MissionOut, MissionUpdate, TransitionRequest,
 )
@@ -69,9 +69,27 @@ def assign_drone(mission_id: int, data: AssignRequest, db: Session = Depends(get
     except mission_service.MissionError as exc:
         _raise(exc)
 
+PLAN_TRANSITIONS = {MissionStatus.VALIDATED, MissionStatus.SCHEDULED,
+                    MissionStatus.CANCELLED}
+OPERATE_TRANSITIONS = {MissionStatus.RUNNING, MissionStatus.COMPLETED,
+                       MissionStatus.FAILED}
+
 @router.post("/missions/{mission_id}/transition", response_model=MissionOut)
 def transition(mission_id: int, data: TransitionRequest, db: Session = Depends(get_db),
-               actor: User = Depends(WRITE)):
+               actor: User = Depends(get_current_user)):
+    # Invalid transition first.
+    try:
+        current = mission_service.get_mission(db, mission_id)
+    except mission_service.MissionError as exc:
+        _raise(exc)
+    if data.to_status in MISSION_TRANSITIONS.get(current.status, set()):
+        allowed = ({Role.ADMIN, Role.PLANNER} if data.to_status in PLAN_TRANSITIONS
+                   else {Role.ADMIN, Role.OPERATOR})
+        if actor.role not in allowed:
+            kind = "Planning" if data.to_status in PLAN_TRANSITIONS else "Operating"
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                f"{kind} transitions are not allowed for role '{actor.role.value}'")
     try:
         mission = mission_service.transition(db, mission_id, data.to_status, actor)
         return mission_service.to_out(db, mission)

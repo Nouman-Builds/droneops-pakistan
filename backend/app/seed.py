@@ -1,8 +1,10 @@
 """Demo seed."""
+import os
 from app.db.session import Base, SessionLocal, engine, ensure_added_columns
 from app import models
 from app.models.core import Drone, DroneStatus, Role, User
 from app.schemas.auth import UserCreate
+from app.core.security import hash_password
 from app.services.auth_service import create_user
 
 DEMO_USERS = [
@@ -16,7 +18,25 @@ def seed() -> None:
     ensure_added_columns()
     db = SessionLocal()
     try:
+        admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+        admin_password = os.getenv("ADMIN_PASSWORD", "")
+        if admin_email and not admin_email.endswith("@droneops.pk"):
+            real_admin = db.query(User).filter(User.email == admin_email).first()
+            dummy_admin = db.query(User).filter(User.email == "admin@droneops.pk").first()
+            if real_admin is None and dummy_admin is not None:
+                dummy_admin.email = admin_email
+                if admin_password:
+                    dummy_admin.password_hash = hash_password(admin_password)
+                db.commit()
+                print(f"admin migrated to {admin_email}")
+            elif real_admin is None:
+                create_user(db, UserCreate(name="System Administrator", email=admin_email,
+                            password=admin_password or "Admin@123", role=Role.ADMIN))
+                print(f"created real admin {admin_email}")
         for name, email, password, role in DEMO_USERS:
+            if role == Role.ADMIN and admin_email and not admin_email.endswith("@droneops.pk"):
+                print("dummy admin skipped (real admin email set)")
+                continue
             if not db.query(User).filter(User.email == email).first():
                 create_user(db, UserCreate(name=name, email=email, password=password, role=role))
                 print(f"created {email} ({role.value})")

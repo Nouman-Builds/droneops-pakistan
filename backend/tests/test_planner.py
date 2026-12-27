@@ -63,9 +63,11 @@ def test_waypoint_crud_reorder_and_validation(client):
     r = client.put(f"/api/missions/{m['id']}/waypoints/order", headers=h,
                    json={"ordered_ids": [c["id"], a["id"], b["id"]]})
     assert [w["name"] for w in r.json()] == ["Shahdara", "Base Lahore", "River Ravi"]
-    # Delete renumbers sequences
+    # Delete is Admin-only; Admin delete renumbers sequences
     assert client.delete(f"/api/missions/{m['id']}/waypoints/{a['id']}",
-                         headers=h).status_code == 204
+                         headers=h).status_code == 403
+    assert client.delete(f"/api/missions/{m['id']}/waypoints/{a['id']}",
+                         headers=headers(client, *ADMIN)).status_code == 204
     wps = client.get(f"/api/missions/{m['id']}/waypoints", headers=h).json()
     assert [w["sequence"] for w in wps] == [1, 2]
 

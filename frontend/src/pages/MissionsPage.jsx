@@ -36,6 +36,8 @@ const emptyForm = {
 
 export default function MissionsPage({ user }) {
   const canWrite = user.role === 'admin' || user.role === 'planner';
+  const canOperate = user.role === 'admin' || user.role === 'operator';
+  const PLAN_NEXT = ['validated', 'scheduled', 'cancelled'];
   const [missions, setMissions] = useState([]);
   const [drones, setDrones] = useState([]);
   const [people, setPeople] = useState([]);
@@ -196,9 +198,11 @@ export default function MissionsPage({ user }) {
                     {m.status}
                   </span>
                 </div>
-                {canWrite && (
+                {(canWrite || canOperate) && (
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {NEXT[m.status].map(([to, label]) => (
+                    {NEXT[m.status]
+                      .filter(([to]) => (PLAN_NEXT.includes(to) ? canWrite : canOperate))
+                      .map(([to, label]) => (
                       <button key={to} onClick={() => transition(m, to)}
                         className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${to === 'cancelled'
                           ? 'border-slate-700 hover:border-red-400 hover:text-red-300'
@@ -206,13 +210,13 @@ export default function MissionsPage({ user }) {
                         {label}
                       </button>
                     ))}
-                    {(m.status === 'validated' || m.status === 'assigned') && (
+                    {canWrite && (m.status === 'validated' || m.status === 'assigned') && (
                       <button onClick={() => { setAssignFor(m); setAssignDrone(''); setAssignOperator(''); }}
                         className="rounded-lg border border-indigo-500/50 px-3 py-1.5 text-xs font-bold text-indigo-300 hover:bg-indigo-500/10">
                         🚁 Assign Drone
                       </button>
                     )}
-                    {!['running', 'completed', 'failed', 'cancelled'].includes(m.status) && (
+                    {canWrite && !['running', 'completed', 'failed', 'cancelled'].includes(m.status) && (
                       <button onClick={() => setForm({
                         ...m,
                         scheduled_start: m.scheduled_start ? m.scheduled_start.slice(0, 16) : '',
@@ -222,12 +226,14 @@ export default function MissionsPage({ user }) {
                         <Pencil size={13} /> Edit
                       </button>
                     )}
+                    {canWrite && (
                     <button onClick={() => act(
                       () => api(`/api/missions/${m.id}/duplicate`, { method: 'POST' }),
                       `Duplicated "${m.title}".`)}
                       className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold hover:border-cyan-400">
                       <Copy size={13} /> Duplicate
                     </button>
+                    )}
                   </div>
                 )}
               </article>

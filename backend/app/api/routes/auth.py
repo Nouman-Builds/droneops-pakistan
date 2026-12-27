@@ -4,7 +4,10 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
 from app.db.session import get_db
 from app.models.core import AuditLog, Role, User
-from app.schemas.auth import LoginRequest, TokenOut, UserCreate, UserOut, UserUpdate
+from app.schemas.auth import (
+    ForgotPasswordRequest, LoginRequest, MessageOut, RegisterRequest,
+    ResetPasswordRequest, TokenOut, UserCreate, UserOut, UserUpdate,
+)
 from app.services import auth_service
 
 router = APIRouter(tags=["auth & users"])
@@ -16,6 +19,28 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
     except auth_service.AuthError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc))
     return TokenOut(access_token=token, user=UserOut.model_validate(user))
+
+@router.post("/auth/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+def register(data: RegisterRequest, db: Session = Depends(get_db)):
+    try:
+        user = auth_service.register(db, data.name, data.email, data.password)
+        _, token = auth_service.authenticate(db, data.email, data.password)
+    except auth_service.AuthError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc))
+    return TokenOut(access_token=token, user=user)
+
+@router.post("/auth/forgot-password", response_model=MessageOut)
+def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    auth_service.request_password_reset(db, data.email)
+    return MessageOut(message="If this email has an account, a reset code has been sent.")
+
+@router.post("/auth/reset-password", response_model=MessageOut)
+def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
+    try:
+        auth_service.reset_password(db, data.email, data.code, data.new_password)
+    except auth_service.AuthError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
+    return MessageOut(message="Password updated. Sign in with your new password.")
 
 @router.get("/auth/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):

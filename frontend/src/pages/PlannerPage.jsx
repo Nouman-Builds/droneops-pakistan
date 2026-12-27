@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { ArrowUp, ArrowDown, Trash2, Plus, Calculator, MapPin, Sparkles, Trophy, Ban } from 'lucide-react';
 import { api } from '../services/api.js';
+import DeleteAccess from '../components/DeleteAccess.jsx';
 
 const PAKISTAN_CENTER = [30.3753, 69.3451];
 
@@ -143,10 +144,8 @@ export default function PlannerPage({ user }) {
   }
 
   async function remove(wp) {
-    try {
-      await api(`/api/missions/${missionId}/waypoints/${wp.id}`, { method: 'DELETE' });
-      setPlan(null); setRecommendation(null); loadWaypoints(missionId);
-    } catch (e) { setError(e.message); }
+    await api(`/api/missions/${missionId}/waypoints/${wp.id}`, { method: 'DELETE' });
+    setPlan(null); setRecommendation(null); loadWaypoints(missionId);
   }
 
   const mission = missions.find((m) => String(m.id) === String(missionId));
@@ -208,9 +207,14 @@ export default function PlannerPage({ user }) {
                         <>
                           <button onClick={() => move(i, -1)} className="rounded p-1 hover:bg-slate-700" title="Move up"><ArrowUp size={14} /></button>
                           <button onClick={() => move(i, 1)} className="rounded p-1 hover:bg-slate-700" title="Move down"><ArrowDown size={14} /></button>
-                          <button onClick={() => remove(w)} className="rounded p-1 hover:bg-slate-700 hover:text-red-300" title="Delete"><Trash2 size={14} /></button>
                         </>
                       )}
+                      <DeleteAccess user={user} resourceType="waypoint" resourceId={w.id}
+                        iconOnly label="Delete waypoint"
+                        confirmText={`Delete waypoint "${w.name}"?`}
+                        onDelete={() => remove(w)}
+                        onNotice={setNotice} onError={setError}
+                        className="flex items-center gap-1 rounded p-1 hover:bg-slate-700 hover:text-red-300 disabled:opacity-50" />
                     </li>
                   ))}
                 </ol>

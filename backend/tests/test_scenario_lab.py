@@ -26,6 +26,7 @@ def headers(client, email, password):
 
 PLANNER = ("planner@droneops.pk", "Planner@123")
 ADMIN = ("admin@droneops.pk", "Admin@123")
+ADMIN = ("admin@droneops.pk", "Admin@123")
 OPERATOR = ("operator@droneops.pk", "Operator@123")
 BASE = {"base_name": "Lahore base", "base_latitude": 31.5204, "base_longitude": 74.3587}
 
@@ -157,10 +158,17 @@ def test_operator_read_only_and_update_delete(client):
                      json={"title": "RBAC test renamed"})
     assert r.json()["title"] == "RBAC test renamed"
     loc = add_location(client, h, scenario["id"], "Temp point", 31.53, 74.36)
+    # Delete is Admin-only (Planner needs one-time approved access).
     assert client.delete(
         f"/api/scenarios/{scenario['id']}/locations/{loc['id']}",
-        headers=h).status_code == 200
+        headers=h).status_code == 403
+    ah = headers(client, *ADMIN)
+    assert client.delete(
+        f"/api/scenarios/{scenario['id']}/locations/{loc['id']}",
+        headers=ah).status_code == 200
     assert client.delete(f"/api/scenarios/{scenario['id']}",
-                         headers=h).status_code == 200
+                         headers=h).status_code == 403
+    assert client.delete(f"/api/scenarios/{scenario['id']}",
+                         headers=ah).status_code == 200
     assert client.get(f"/api/scenarios/{scenario['id']}",
                       headers=h).status_code == 404

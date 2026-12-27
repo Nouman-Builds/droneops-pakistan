@@ -53,3 +53,10 @@ export async function api(path, options = {}) {
 export const login = (email, password) =>
   api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
 export const fetchMe = () => api('/api/auth/me');
+
+export const register = (name, email, password) =>
+  api('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password }) });
+export const forgotPassword = (email) =>
+  api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+export const resetPassword = (email, code, newPassword) =>
+  api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ email, code, new_password: newPassword }) });

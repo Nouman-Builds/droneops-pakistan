@@ -8,7 +8,7 @@ from app.schemas.scenarios import (
     LocationCreate, LocationOut, LocationUpdate, ParametersIn,
     ScenarioCreate, ScenarioOut, ScenarioUpdate,
 )
-from app.services import scenario_service
+from app.services import access_service, scenario_service
 
 router = APIRouter(tags=["scenario lab"])
 WRITE = require_roles(Role.ADMIN, Role.PLANNER)
@@ -49,11 +49,17 @@ def update_scenario(scenario_id: int, data: ScenarioUpdate,
 
 @router.delete("/scenarios/{scenario_id}")
 def delete_scenario(scenario_id: int, db: Session = Depends(get_db),
-                    actor: User = Depends(WRITE)):
+                    actor: User = Depends(get_current_user)):
     try:
-        return scenario_service.delete_scenario(db, scenario_id, actor)
+        grant = access_service.require_delete(db, actor, "scenario", scenario_id)
+    except access_service.AccessError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc))
+    try:
+        result = scenario_service.delete_scenario(db, scenario_id, actor)
     except scenario_service.ScenarioError as exc:
         _raise(exc)
+    access_service.consume_grant(db, actor, grant)
+    return result
 
 @router.get("/scenarios/{scenario_id}/locations", response_model=list[LocationOut])
 def list_locations(scenario_id: int, db: Session = Depends(get_db),
@@ -84,11 +90,18 @@ def update_location(scenario_id: int, location_id: int, data: LocationUpdate,
 
 @router.delete("/scenarios/{scenario_id}/locations/{location_id}")
 def delete_location(scenario_id: int, location_id: int,
-                    db: Session = Depends(get_db), actor: User = Depends(WRITE)):
+                    db: Session = Depends(get_db),
+                    actor: User = Depends(get_current_user)):
     try:
-        return scenario_service.delete_location(db, scenario_id, location_id, actor)
+        grant = access_service.require_delete(db, actor, "scenario_location", location_id)
+    except access_service.AccessError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc))
+    try:
+        result = scenario_service.delete_location(db, scenario_id, location_id, actor)
     except scenario_service.ScenarioError as exc:
         _raise(exc)
+    access_service.consume_grant(db, actor, grant)
+    return result
 
 @router.get("/scenarios/{scenario_id}/parameters")
 def get_parameters(scenario_id: int, db: Session = Depends(get_db),

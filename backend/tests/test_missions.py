@@ -172,7 +172,13 @@ def test_drone_status_syncs_with_mission_lifecycle(client):
                        json={"drone_id": drone["id"]}).status_code == 200
     assert drone_status() == "available"  # booked, not flying yet
     go("scheduled")
-    go("running")
+    # Operating is Operator/Admin, not Planner.
+    oh = headers(client, *OPERATOR)
+    assert client.post(f"/api/missions/{m['id']}/transition", headers=h,
+                       json={"to_status": "running"}).status_code == 403
+    assert client.post(f"/api/missions/{m['id']}/transition", headers=oh,
+                       json={"to_status": "running"}).status_code == 200
     assert drone_status() == "in_mission"
-    go("completed")
+    assert client.post(f"/api/missions/{m['id']}/transition", headers=oh,
+                       json={"to_status": "completed"}).status_code == 200
     assert drone_status() == "available"

@@ -7,7 +7,7 @@ from app.models.core import DroneStatus, Role, User
 from app.schemas.fleet import (
     DroneCreate, DroneOut, DroneUpdate, MaintenanceCreate, MaintenanceOut,
 )
-from app.services import fleet_service
+from app.services import access_service, fleet_service
 
 router = APIRouter(tags=["fleet"])
 
@@ -51,12 +51,18 @@ def update_drone(drone_id: int, data: DroneUpdate, db: Session = Depends(get_db)
 
 @router.delete("/drones/{drone_id}", response_model=DroneOut)
 def deactivate_drone(drone_id: int, db: Session = Depends(get_db),
-                     actor: User = Depends(require_roles(Role.ADMIN))):
+                     actor: User = Depends(get_current_user)):
     """Soft delete."""
     try:
-        return fleet_service.deactivate_drone(db, drone_id, actor)
+        grant = access_service.require_delete(db, actor, "drone", drone_id)
+    except access_service.AccessError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc))
+    try:
+        result = fleet_service.deactivate_drone(db, drone_id, actor)
     except fleet_service.FleetError as exc:
         _raise(exc)
+    access_service.consume_grant(db, actor, grant)
+    return result
 
 @router.get("/drones/{drone_id}/maintenance", response_model=list[MaintenanceOut])
 def list_maintenance(drone_id: int, db: Session = Depends(get_db),

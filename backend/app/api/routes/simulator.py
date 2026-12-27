@@ -12,7 +12,7 @@ from app.services import simulator_service
 from app.services.mission_service import MissionError
 
 router = APIRouter(tags=["simulator"])
-CONTROL = require_roles(Role.ADMIN, Role.PLANNER, Role.OPERATOR)
+CONTROL = require_roles(Role.ADMIN, Role.OPERATOR)
 
 def _raise(exc):
     code = status.HTTP_404_NOT_FOUND if "not found" in str(exc) else status.HTTP_409_CONFLICT

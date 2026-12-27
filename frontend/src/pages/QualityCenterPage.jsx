@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, Plus, PlayCircle, Bug, CheckCircle2, XCircle, PauseCircle } from 'lucide-react';
 import { api } from '../services/api.js';
+import DeleteAccess from '../components/DeleteAccess.jsx';
 
 const inputCls = 'w-full rounded-xl border border-slate-700 bg-panel px-3 py-2 text-sm outline-none focus:border-cyan-400';
 const cardCls = 'rounded-2xl border border-slate-800 bg-slate2 p-4';
@@ -200,6 +201,13 @@ export default function QualityCenterPage({ user }) {
                           <XCircle size={13} className="inline" /> Fail</button>
                         <button disabled={busy} onClick={() => recordRun(tc, 'blocked')} className={ghostCls}>
                           <PauseCircle size={13} className="inline" /> Blocked</button>
+                        <DeleteAccess user={user} resourceType="test_case" resourceId={tc.id}
+                          label="Delete" confirmText={`Delete test case ${tc.code}?`}
+                          onDelete={async () => {
+                            await api(`/api/quality/test-cases/${tc.id}`, { method: 'DELETE' });
+                            setNotice(`Test case ${tc.code} deleted.`); await load();
+                          }}
+                          onNotice={setNotice} onError={setError} className={ghostCls} />
                       </div>
                     </td>
                   </tr>
@@ -256,6 +264,7 @@ export default function QualityCenterPage({ user }) {
                       {d.fix && <p className="mt-1 text-slate-300">Fix: {d.fix}</p>}
                     </td>
                     <td>
+                      <div className="flex flex-wrap gap-1.5">
                       {canWrite && (
                         <button className={ghostCls} onClick={() => {
                           setEditingDefect(d.id);
@@ -264,6 +273,14 @@ export default function QualityCenterPage({ user }) {
                             root_cause: d.root_cause, fix: d.fix });
                         }}>Edit</button>
                       )}
+                      <DeleteAccess user={user} resourceType="defect" resourceId={d.id}
+                        label="Delete" confirmText={`Delete defect ${d.code}?`}
+                        onDelete={async () => {
+                          await api(`/api/quality/defects/${d.id}`, { method: 'DELETE' });
+                          setNotice(`Defect ${d.code} deleted.`); await load();
+                        }}
+                        onNotice={setNotice} onError={setError} className={ghostCls} />
+                      </div>
                     </td>
                   </tr>
                 ))}

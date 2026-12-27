@@ -9,7 +9,7 @@ from app.schemas.quality import (
     DefectCreate, DefectOut, DefectUpdate, TestCaseCreate, TestCaseOut,
     TestCaseUpdate, TestRunCreate, TestRunOut,
 )
-from app.services import quality_service
+from app.services import access_service, quality_service
 from app.services.quality_service import QualityError
 
 router = APIRouter(tags=["quality"])
@@ -51,9 +51,15 @@ def update_test_case(case_id: int, data: TestCaseUpdate,
 
 @router.delete("/quality/test-cases/{case_id}")
 def delete_test_case(case_id: int, db: Session = Depends(get_db),
-                     actor: User = Depends(writers)):
-    return _handle(lambda: quality_service.delete_test_case(db, case_id, actor)
-                   or {"deleted": case_id})
+                     actor: User = Depends(get_current_user)):
+    try:
+        grant = access_service.require_delete(db, actor, "test_case", case_id)
+    except access_service.AccessError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc))
+    result = _handle(lambda: quality_service.delete_test_case(db, case_id, actor)
+                     or {"deleted": case_id})
+    access_service.consume_grant(db, actor, grant)
+    return result
 
 @router.post("/quality/test-cases/{case_id}/runs", response_model=TestRunOut,
              status_code=status.HTTP_201_CREATED)
@@ -93,6 +99,12 @@ def update_defect(defect_id: int, data: DefectUpdate,
 
 @router.delete("/quality/defects/{defect_id}")
 def delete_defect(defect_id: int, db: Session = Depends(get_db),
-                  actor: User = Depends(writers)):
-    return _handle(lambda: quality_service.delete_defect(db, defect_id, actor)
-                   or {"deleted": defect_id})
+                  actor: User = Depends(get_current_user)):
+    try:
+        grant = access_service.require_delete(db, actor, "defect", defect_id)
+    except access_service.AccessError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc))
+    result = _handle(lambda: quality_service.delete_defect(db, defect_id, actor)
+                     or {"deleted": defect_id})
+    access_service.consume_grant(db, actor, grant)
+    return result

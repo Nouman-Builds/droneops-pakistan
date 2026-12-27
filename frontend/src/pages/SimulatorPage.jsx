@@ -15,7 +15,8 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * r * Math.asin(Math.sqrt(a));
 }
 
-export default function SimulatorPage() {
+export default function SimulatorPage({ user }) {
+  const canOperate = user?.role === 'admin' || user?.role === 'operator';
   const [missions, setMissions] = useState([]);
   const [missionId, setMissionId] = useState('');
   const [waypoints, setWaypoints] = useState([]);
@@ -264,7 +265,7 @@ export default function SimulatorPage() {
   }
 
   const inputCls = 'w-full rounded-xl border border-slate-700 bg-panel px-3 py-2.5 text-sm outline-none focus:border-cyan-400';
-  const canStart = mission && mission.status === 'scheduled' && waypoints.length >= 2
+  const canStart = canOperate && mission && mission.status === 'scheduled' && waypoints.length >= 2
     && (phase === 'idle' || phase === 'completed' || phase === 'aborted');
 
   return (
@@ -274,6 +275,11 @@ export default function SimulatorPage() {
         Pick a Scheduled mission, press Start, and watch the drone fly the route.
         The mission completes only when the simulated route actually finishes — simulation only, no real drone is controlled.
       </p>
+      {!canOperate && (
+        <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          Planner is read-only here — operating the simulator is Operator/Admin only.
+        </p>
+      )}
 
       <div className="mt-5 grid gap-3 md:grid-cols-3">
         <label className="text-xs font-semibold text-slate-300">Scheduled mission
@@ -337,17 +343,17 @@ export default function SimulatorPage() {
                 <Play size={15} /> Start
               </button>
               {phase === 'paused' ? (
-                <button onClick={resume}
+                <button onClick={resume} disabled={!canOperate}
                   className="flex items-center justify-center gap-1.5 rounded-xl border border-cyan-400/60 py-2.5 text-sm font-extrabold text-cyan-300">
                   <Play size={15} /> Resume
                 </button>
               ) : (
-                <button onClick={pause} disabled={phase !== 'running'}
+                <button onClick={pause} disabled={!canOperate || phase !== 'running'}
                   className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-600 py-2.5 text-sm font-extrabold text-slate-200 disabled:opacity-40">
                   <Pause size={15} /> Pause
                 </button>
               )}
-              <button onClick={abort} disabled={phase !== 'running' && phase !== 'paused'}
+              <button onClick={abort} disabled={!canOperate || (phase !== 'running' && phase !== 'paused')}
                 className="flex items-center justify-center gap-1.5 rounded-xl border border-red-500/50 py-2.5 text-sm font-extrabold text-red-300 disabled:opacity-40">
                 <Square size={15} /> Stop
               </button>

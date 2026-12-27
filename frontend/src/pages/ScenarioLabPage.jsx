@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlaskConical, Plus, Trash2, Play, Trophy, Ban, History, MapPin } from 'lucide-react';
 import { api } from '../services/api.js';
+import DeleteAccess from '../components/DeleteAccess.jsx';
 
 const inputCls = 'mt-1 w-full rounded-xl border border-slate-700 bg-panel px-3 py-2.5 outline-none focus:border-cyan-400';
 const labelCls = 'block text-sm font-semibold text-slate-300';
@@ -64,8 +65,8 @@ export default function ScenarioLabPage({ user }) {
   }
 
   async function deleteScenario() {
-    if (!selected || !window.confirm(`Delete "${selected.title}"? Its locations and previous results will also be deleted.`)) return;
-    await run(() => api(`/api/scenarios/${scenarioId}`, { method: 'DELETE' }), 'Scenario deleted.');
+    await api(`/api/scenarios/${scenarioId}`, { method: 'DELETE' });
+    setNotice('Scenario deleted.');
     setScenarioId('');
     await loadScenarios();
   }
@@ -87,7 +88,8 @@ export default function ScenarioLabPage({ user }) {
   }
 
   async function removeLocation(id) {
-    await run(() => api(`/api/scenarios/${scenarioId}/locations/${id}`, { method: 'DELETE' }), 'Location removed.');
+    await api(`/api/scenarios/${scenarioId}/locations/${id}`, { method: 'DELETE' });
+    setNotice('Location removed.');
     loadDetail(scenarioId); loadScenarios(true);
   }
 
@@ -142,12 +144,13 @@ export default function ScenarioLabPage({ user }) {
             <div className="mt-3 text-sm text-slate-400">
               <p>{selected.description || 'No description provided.'}</p>
               <p className="mt-1">Category: {selected.category.replaceAll('_', ' ')}</p>
-              {canWrite && (
-                <button onClick={deleteScenario} disabled={busy}
-                  className="mt-3 flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold hover:border-red-400 hover:text-red-300">
-                  <Trash2 size={14} /> Delete scenario
-                </button>
-              )}
+              <div className="mt-3">
+                <DeleteAccess user={user} resourceType="scenario" resourceId={selected.id}
+                  label="Delete scenario"
+                  confirmText={`Delete "${selected.title}"? Its locations and previous results will also be deleted.`}
+                  onDelete={deleteScenario}
+                  onNotice={setNotice} onError={setError} />
+              </div>
             </div>
           )}
 
@@ -169,7 +172,7 @@ export default function ScenarioLabPage({ user }) {
               </button>
             </form>
           )}
-          {!canWrite && <p className="mt-4 text-sm text-amber-300">The Operator role is read-only — only an Admin or Planner can create or analyze scenarios.</p>}
+          {!canWrite && <p className="mt-4 text-sm text-amber-300">Operator is read-only here — only an Admin or Planner can create or analyze scenarios. Delete is Admin-only; request one-time access if needed.</p>}
         </section>
 
         <section className="rounded-3xl border border-slate-800 bg-slate2 p-5">
@@ -184,12 +187,12 @@ export default function ScenarioLabPage({ user }) {
                   </p>
                   <p className="text-xs text-slate-400">{l.latitude}, {l.longitude} · on-site {l.estimated_duration_minutes} min</p>
                 </div>
-                {canWrite && (
-                  <button onClick={() => removeLocation(l.id)} disabled={busy}
-                    className="rounded-lg border border-slate-700 p-2 hover:border-red-400 hover:text-red-300" title="Remove location">
-                    <Trash2 size={14} />
-                  </button>
-                )}
+                <DeleteAccess user={user} resourceType="scenario_location" resourceId={l.id}
+                  iconOnly label="Remove location"
+                  confirmText={`Remove location "${l.name}"?`}
+                  onDelete={() => removeLocation(l.id)}
+                  onNotice={setNotice} onError={setError}
+                  className="flex items-center gap-1 rounded-lg border border-slate-700 p-2 hover:border-red-400 hover:text-red-300 disabled:opacity-50" />
               </li>
             ))}
           </ul>

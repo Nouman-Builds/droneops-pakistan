@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Wrench, Pencil, Ban, X, Battery, HeartPulse, Timer, Weight } from 'lucide-react';
 import { api } from '../services/api.js';
+import DeleteAccess from '../components/DeleteAccess.jsx';
 
 const STATUSES = ['available', 'in_mission', 'maintenance', 'inactive'];
 const statusStyle = {
@@ -84,11 +85,8 @@ export default function FleetPage({ user }) {
   }
 
   async function deactivate(drone) {
-    if (!window.confirm(`Deactivate ${drone.code} (${drone.name})? History is preserved.`)) return;
-    try {
-      await api(`/api/drones/${drone.id}`, { method: 'DELETE' });
-      setNotice(`${drone.code} deactivated.`); setDetail(null); load();
-    } catch (err) { setError(err.message); }
+    await api(`/api/drones/${drone.id}`, { method: 'DELETE' });
+    setNotice(`${drone.code} deactivated.`); setDetail(null); load();
   }
 
   async function openDetail(drone) {
@@ -180,17 +178,16 @@ export default function FleetPage({ user }) {
                     <Wrench size={13} /> Maintenance
                   </button>
                   {isAdmin && (
-                    <>
-                      <button onClick={() => setForm({ ...d })}
-                        className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold hover:border-cyan-400">
-                        <Pencil size={13} /> Edit
-                      </button>
-                      <button onClick={() => deactivate(d)}
-                        className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold hover:border-red-400 hover:text-red-300">
-                        <Ban size={13} /> Deactivate
-                      </button>
-                    </>
+                    <button onClick={() => setForm({ ...d })}
+                      className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold hover:border-cyan-400">
+                      <Pencil size={13} /> Edit
+                    </button>
                   )}
+                  <DeleteAccess user={user} resourceType="drone" resourceId={d.id}
+                    label="Deactivate"
+                    confirmText={`Deactivate ${d.code} (${d.name})? History is preserved.`}
+                    onDelete={() => deactivate(d)}
+                    onNotice={setNotice} onError={setError} />
                 </div>
               </article>
             ))}

@@ -24,5 +24,13 @@ class Settings(BaseModel):
         os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "480")
     )
     cors_origins: list[str] = _cors_origins()
+    admin_email: str = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    admin_password: str = os.getenv("ADMIN_PASSWORD", "")
+    smtp_host: str = os.getenv("SMTP_HOST", "")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user: str = os.getenv("SMTP_USER", "")
+    smtp_pass: str = os.getenv("SMTP_PASS", "")
+    smtp_from: str = os.getenv("SMTP_FROM", "")
+    smtp_from_name: str = os.getenv("SMTP_FROM_NAME", "DroneOps Pakistan")
 
 settings = Settings()
