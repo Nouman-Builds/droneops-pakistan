@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LayoutDashboard, Plane, Map, FlaskConical, ShieldCheck, BarChart3, LogOut, Rocket, Menu, X, Bell } from 'lucide-react';
-import { apiUrl, fetchMe, forgotPassword, getToken, login, register, resetPassword, setToken } from './services/api.js';
+import { fetchMe, forgotPassword, getToken, login, register, resetPassword, setToken } from './services/api.js';
 import FleetPage from './pages/FleetPage.jsx';
 import MissionsPage from './pages/MissionsPage.jsx';
 import PlannerPage from './pages/PlannerPage.jsx';
@@ -24,7 +24,6 @@ const NAV = [
 ];
 
 export default function App() {
-  const [apiStatus, setApiStatus] = useState('checking…');
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,10 +41,6 @@ export default function App() {
   const lastActivity = useRef(Date.now());
 
   useEffect(() => {
-    fetch(apiUrl('/api/health'))
-      .then((r) => r.json())
-      .then((d) => setApiStatus(d.status === 'ok' ? 'API connected' : 'API error'))
-      .catch(() => setApiStatus('API offline — start the backend'));
     if (getToken()) fetchMe().then(setUser).catch(() => setToken(null));
   }, []);
 
@@ -176,7 +171,6 @@ export default function App() {
               <button type="button" onClick={() => switchMode('login')} className={linkCls}>Back to sign in</button>
             )}
           </div>
-          <p className="mt-2 text-xs font-bold text-cyan-300">{apiStatus}</p>
         </form>
       </div>
     );
@@ -274,7 +268,7 @@ export default function App() {
         ) : page === 'Quality Center' ? (
           <QualityCenterPage user={user} />
         ) : page === 'Command Dashboard' ? (
-          <DashboardPage user={user} apiStatus={apiStatus} />
+          <DashboardPage user={user} />
         ) : (
           <>
             <h2 className="text-2xl font-extrabold">{page}</h2>

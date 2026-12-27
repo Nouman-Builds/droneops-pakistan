@@ -26,7 +26,7 @@ function Kpi({ icon: Icon, label, value, sub }) {
   );
 }
 
-export default function DashboardPage({ user, apiStatus }) {
+export default function DashboardPage({ user }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -42,7 +42,6 @@ export default function DashboardPage({ user, apiStatus }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-extrabold">Command Dashboard</h2>
-        <span className="ml-auto rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 text-xs font-bold text-cyan-300">{apiStatus}</span>
       </div>
       <p className="mt-2 max-w-3xl text-sm text-slate-400">
         Signed in as {user.name} ({user.role}). All modules live: every number below is

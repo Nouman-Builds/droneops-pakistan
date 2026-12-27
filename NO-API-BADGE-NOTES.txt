@@ -1,0 +1,5 @@
+DroneOps - API badge removed
+- "API connected" pill removed from Command Dashboard.
+- Same status line removed from the login screen.
+- Unused health-check status state/prop cleaned up; no other change.
+- Login and dashboard errors still show if the backend is unreachable.
